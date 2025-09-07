@@ -6,6 +6,8 @@ from aeroalpes.seedwork.aplicacion.handlers import Handler
 from aeroalpes.modulos.notificaciones.infraestructura.despachadores import Despachador
 from aeroalpes.modulos.notificaciones.dominio.entidades import Notificacion
 from aeroalpes.modulos.notificaciones.infraestructura.servicio_email import ServicioEmail
+from aeroalpes.modulos.notificaciones.infraestructura.repositorios import RepositorioNotificacionesSQLAlchemy
+from aeroalpes.config.db import db
 import aeroalpes.modulos.notificaciones.dominio.objetos_valor as ov
 
 class HandlerNotificacionIntegracion(Handler):
@@ -40,7 +42,7 @@ class HandlerEventosPago(Handler):
     @staticmethod
     def handle_pago_creado(evento):
         print('===================================================================')
-        print(f'¡NOTIFICACIONES: Pago creado detectado! ID: {evento.pago_id}')
+        print(f'¡NOTIFICACIONES: Pago creado detectado! ID: {evento.id_pago}')
         print('===================================================================')
         
         # Crear notificación para pago creado
@@ -49,12 +51,25 @@ class HandlerEventosPago(Handler):
         notificacion.tipo_notificacion = ov.TipoNotificacion.PAGO_CREADO
         notificacion.contenido = ov.ContenidoNotificacion(
             asunto="Nuevo pago creado",
-            cuerpo=f"Se ha creado un nuevo pago con ID: {evento.pago_id} por un monto de {evento.monto_total} {evento.moneda}"
+            cuerpo=f"Se ha creado un nuevo pago con ID: {evento.id_pago} por un monto de {evento.monto_total} {evento.moneda}"
         )
-        notificacion.id_pago = ov.IdPago(evento.pago_id)
+        notificacion.id_pago = ov.IdPago(evento.id_pago)
         
         # Crear la notificación (dispara evento NotificacionCreada)
         notificacion.crear_notificacion(notificacion)
+        
+        # ========== PERSISTIR EN BASE DE DATOS ==========
+        """ repositorio = RepositorioNotificacionesSQLAlchemy()
+        try:
+            repositorio.agregar(notificacion)
+            db.session.commit()
+            print(f'✅ Notificación guardada en BD con ID: {notificacion.id}')
+        except Exception as e:
+            db.session.rollback()
+            print(f'❌ Error guardando notificación en BD: {str(e)}') """
+            
+        print(f'✅ Notificación creada en memoria con ID: {notificacion.id}')
+        # ==============================================
         
         # Simular envío de email
         servicio_email = ServicioEmail()
@@ -65,67 +80,27 @@ class HandlerEventosPago(Handler):
                 cuerpo=notificacion.contenido.cuerpo
             )
             notificacion.marcar_como_enviada()
+            
+            # Actualizar estado en BD
+            """ try:
+                repositorio.actualizar(notificacion)
+                db.session.commit()
+                print(f'✅ Estado actualizado a ENVIADA en BD')
+            except Exception as e:
+                db.session.rollback()
+                print(f'❌ Error actualizando estado en BD: {str(e)}') """
+            print(f'✅ Notificación marcada como ENVIADA en memoria con ID: {notificacion.id}')
+                
         except Exception as e:
             notificacion.marcar_como_fallida(str(e))
+            
+            # Actualizar estado en BD
+            """ try:
+                repositorio.actualizar(notificacion)
+                db.session.commit()
+                print(f'✅ Estado actualizado a FALLIDA en BD')
+            except Exception as e:
+                db.session.rollback()
+                print(f'❌ Error actualizando estado en BD: {str(e)}') """
+            print(f'✅ Notificación marcada como FALLIDA en memoria con ID: {notificacion.id}')
 
-    @staticmethod
-    def handle_pago_procesado(evento):
-        print('===================================================================')
-        print(f'¡NOTIFICACIONES: Pago procesado detectado! ID: {evento.pago_id}')
-        print('===================================================================')
-        
-        # Crear notificación para pago procesado
-        notificacion = Notificacion()
-        notificacion.destinatario_email = ov.DestinatarioEmail("socio@aeroalpes.com")
-        notificacion.tipo_notificacion = ov.TipoNotificacion.PAGO_PROCESADO
-        notificacion.contenido = ov.ContenidoNotificacion(
-            asunto="Pago procesado exitosamente",
-            cuerpo=f"El pago con ID: {evento.pago_id} ha sido procesado exitosamente"
-        )
-        notificacion.id_pago = ov.IdPago(evento.pago_id)
-        
-        # Crear la notificación (dispara evento NotificacionCreada)
-        notificacion.crear_notificacion(notificacion)
-        
-        # Simular envío de email
-        servicio_email = ServicioEmail()
-        try:
-            servicio_email.enviar_email(
-                destinatario=notificacion.destinatario_email.valor,
-                asunto=notificacion.contenido.asunto,
-                cuerpo=notificacion.contenido.cuerpo
-            )
-            notificacion.marcar_como_enviada()
-        except Exception as e:
-            notificacion.marcar_como_fallida(str(e))
-
-    @staticmethod
-    def handle_pago_rechazado(evento):
-        print('===================================================================')
-        print(f'¡NOTIFICACIONES: Pago rechazado detectado! ID: {evento.pago_id}')
-        print('===================================================================')
-        
-        # Crear notificación para pago rechazado
-        notificacion = Notificacion()
-        notificacion.destinatario_email = ov.DestinatarioEmail("socio@aeroalpes.com")
-        notificacion.tipo_notificacion = ov.TipoNotificacion.PAGO_RECHAZADO
-        notificacion.contenido = ov.ContenidoNotificacion(
-            asunto="Pago rechazado",
-            cuerpo=f"El pago con ID: {evento.pago_id} ha sido rechazado. Motivo: {evento.motivo if hasattr(evento, 'motivo') else 'No especificado'}"
-        )
-        notificacion.id_pago = ov.IdPago(evento.pago_id)
-        
-        # Crear la notificación (dispara evento NotificacionCreada)
-        notificacion.crear_notificacion(notificacion)
-        
-        # Simular envío de email
-        servicio_email = ServicioEmail()
-        try:
-            servicio_email.enviar_email(
-                destinatario=notificacion.destinatario_email.valor,
-                asunto=notificacion.contenido.asunto,
-                cuerpo=notificacion.contenido.cuerpo
-            )
-            notificacion.marcar_como_enviada()
-        except Exception as e:
-            notificacion.marcar_como_fallida(str(e))

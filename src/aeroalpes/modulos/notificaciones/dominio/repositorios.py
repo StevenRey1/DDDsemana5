@@ -1,24 +1,14 @@
-# Propósito: Definir las interfaces de repositorio que seguirán las implementaciones 
-# de infraestructura para persistir notificaciones.
+# Propósito: Definir las interfaces (contratos) para los repositorios del dominio de notificaciones.
 
-from abc import ABC, abstractmethod
-from aeroalpes.modulos.notificaciones.dominio.entidades import Notificacion
+"""Interfaces para los repositorios del dominio de Notificaciones"""
+
+from abc import ABC
 from aeroalpes.seedwork.dominio.repositorios import Repositorio
 
 class RepositorioNotificaciones(Repositorio, ABC):
-    
-    @abstractmethod
-    def obtener_por_id(self, id: str) -> Notificacion:
-        ...
+    """Interfaz del repositorio de Notificaciones."""
+    ...
 
-    @abstractmethod
-    def agregar(self, notificacion: Notificacion):
-        ...
-
-    @abstractmethod
-    def actualizar(self, notificacion: Notificacion):
-        ...
-
-    @abstractmethod
-    def eliminar(self, id: str):
-        ...
+class RepositorioTransacciones(Repositorio, ABC):
+    """Interfaz del repositorio de Transacciones (si fuera necesario gestionarlas independientemente)."""
+    ...

@@ -1,19 +1,9 @@
-# Propósito: Definir las excepciones específicas del dominio de notificaciones.
+"""Excepciones del dominio de Notificaciones"""
 
-from aeroalpes.seedwork.dominio.excepciones import ExcepcionDominio
+from aeroalpes.seedwork.dominio.excepciones import ExcepcionFabrica
 
-class ExcepcionNotificacion(ExcepcionDominio):
-    """Excepción base para el dominio de notificaciones."""
-    ...
-
-class EmailInvalido(ExcepcionNotificacion):
-    """Se lanza cuando el email del destinatario no es válido."""
-    ...
-
-class ContenidoInvalido(ExcepcionNotificacion):
-    """Se lanza cuando el contenido de la notificación no es válido."""
-    ...
-
-class NotificacionNoEncontrada(ExcepcionNotificacion):
-    """Se lanza cuando no se encuentra una notificación."""
-    ...
+class TipoObjetoNoExisteEnDominioNotificacionesExcepcion(ExcepcionFabrica):
+    def __init__(self, mensaje='No existe una fábrica para el tipo solicitado en el módulo de notificaciones'):
+        self.__mensaje = mensaje
+    def __str__(self):
+        return str(self.__mensaje)

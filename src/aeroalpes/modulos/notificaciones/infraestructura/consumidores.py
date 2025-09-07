@@ -51,15 +51,15 @@ def suscribirse_a_eventos_pagos():
             print(f'Evento de PAGO recibido en módulo de notificaciones: {mensaje.value().data}')
             
             # Procesar el evento según su tipo
-            evento_data = mensaje.value()
+            evento_data = mensaje.value().data
             
             # Simular el procesamiento basado en el tipo de evento
             # En una implementación real, aquí se analizaría el tipo de evento
-            if hasattr(evento_data, 'pago_id'):
+            if hasattr(evento_data, 'id_pago'):
                 # Crear un objeto evento simple para el handler
                 class EventoPago:
                     def __init__(self, data):
-                        self.pago_id = data.pago_id
+                        self.id_pago = data.id_pago
                         self.monto_total = getattr(data, 'monto_total', 0)
                         self.moneda = getattr(data, 'moneda', 'COP')
                         self.estado = getattr(data, 'estado', 'CREADO')
@@ -67,7 +67,7 @@ def suscribirse_a_eventos_pagos():
                 evento = EventoPago(evento_data)
                 
                 # Llamar al handler apropiado según el estado
-                if evento.estado == 'CREADO' or evento.estado == 'Pendiente':
+                if evento.estado == 'CREADO' or evento.estado == 'PENDIENTE':
                     HandlerEventosPago.handle_pago_creado(evento)
                 elif evento.estado == 'PROCESADO' or evento.estado == 'Procesado':
                     HandlerEventosPago.handle_pago_procesado(evento)
