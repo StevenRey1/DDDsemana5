@@ -46,8 +46,18 @@ class CrearPagoHandler(PagoBaseHandler):
         UnidadTrabajoPuerto.savepoint()
         UnidadTrabajoPuerto.commit()
 
+# Protección contra registro múltiple del comando
+_CREAR_PAGO_REGISTRADO = False
 
-@comando.register(CrearPago)
-def ejecutar_comando_crear_pago(comando: CrearPago):
-    handler = CrearPagoHandler()
-    handler.handle(comando)
+if not _CREAR_PAGO_REGISTRADO:
+    @comando.register(CrearPago)
+    def ejecutar_comando_crear_pago(comando: CrearPago):
+        print(f"🔥 Ejecutando comando CrearPago con ID: {comando.id}")
+        handler = CrearPagoHandler()
+        handler.handle(comando)
+        print(f"✅ Comando CrearPago completado para ID: {comando.id}")
+    
+    _CREAR_PAGO_REGISTRADO = True
+    print("✅ Comando CrearPago registrado correctamente (una sola vez)")
+else:
+    print("⚠️ Intento de registrar CrearPago múltiple veces - BLOQUEADO")

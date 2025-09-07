@@ -23,11 +23,17 @@ class MapeadorPagoDTOJson(AppMap):
         # Aquí asumimos que 'externo' es un diccionario JSON de una solicitud API
         comisiones_dto = [ComisionDTO(**c) for c in externo.get('comisiones', [])]
         
+        # Generar ID único para el pago
+        pago_id = str(uuid.uuid4())
+        
         pago_dto = PagoDTO(
+            id=pago_id,
             id_socio=externo.get('id_socio'),
             monto_total=externo.get('monto_total'),
             moneda=externo.get('moneda'),
-            comisiones=comisiones_dto
+            comisiones=comisiones_dto,
+            fecha_creacion=datetime.now().isoformat(),
+            fecha_actualizacion=datetime.now().isoformat()
         )
         return pago_dto
 
